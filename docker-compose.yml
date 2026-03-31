@@ -1,0 +1,47 @@
+services:
+  db:
+    build: ./postgres
+    container_name: microblog_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: microblog
+      POSTGRES_PASSWORD: microblogpass
+      POSTGRES_DB: microblog
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  api:
+    build: ./micro_blog_api
+    container_name: microblog_api
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql+psycopg2://microblog:microblogpass@db:5432/microblog
+      JWT_SECRET: supersecretchangeinprod
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./micro_blog_frontend
+    container_name: microblog_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+  nginx:
+    build: ./nginx
+    container_name: microblog_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - api
+
+volumes:
+  db-data:
